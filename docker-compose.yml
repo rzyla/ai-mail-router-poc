@@ -1,0 +1,46 @@
+services:
+  api:
+    image: python:3.11-slim
+    container_name: ai_router_api
+    volumes:
+      - .:/code
+    working_dir: /code
+    ports:
+      - "8000:8000"
+    environment:
+      - OLLAMA_URL=http://ollama:11434/v1
+      - MODEL_NAME=qwen2.5:3b
+      - SMTP_HOST=mailpit
+      - SMTP_PORT=1025
+    command: sh -c "pip install --no-cache-dir -r requirements.txt && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    depends_on:
+      - ollama
+      - mailpit
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ai_router_ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama serve &
+        echo "Uruchamiam serwer Ollama i czekam 5 sekund na inicjalizację..."
+        sleep 5
+        echo "Pobieram model qwen2.5:3b..."
+        ollama pull qwen2.5:3b
+        echo "Model pobrany pomyślnie. Kontener działa."
+        wait
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: ai_router_mailpit
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+volumes:
+  ollama_data:
